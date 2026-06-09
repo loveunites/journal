@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Группы — Журнал пересдач{% endblock %}
+{% block page_title %}Учебные группы{% endblock %}
+{% block page_sub %}Управление группами{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Все группы</span>
+      <span class="badge badge-gray">{{ groups|length }}</span>
+    </div>
+    {% if groups %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Название группы</th>
+            <th>Студентов</th>
+            <th>Создана</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for g in groups %}
+          <tr>
+            <td><strong>{{ g.name }}</strong></td>
+            <td>
+              <span class="badge badge-blue">{{ g.student_count }}</span>
+            </td>
+            <td class="text-sm">{{ g.created_at[:10] if g.created_at else '—' }}</td>
+            <td>
+              <div class="flex gap-8">
+                <a href="{{ url_for('students') }}?group_id={{ g.id }}" class="btn btn-ghost btn-sm">Студенты</a>
+                <form method="post" action="{{ url_for('delete_group', gid=g.id) }}"
+                      onsubmit="return confirm('Удалить группу «{{ g.name }}»?')">
+                  <button class="btn btn-danger btn-sm" type="submit">✕</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">🏫</div>
+      <div class="empty-title">Групп пока нет</div>
+      <div class="empty-text">Добавьте первую учебную группу</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Добавить группу</span>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('add_group') }}">
+        <div class="form-group">
+          <label class="form-label">Название группы *</label>
+          <input class="form-control" name="name" placeholder="Например: ИТ-21" required>
+        </div>
+        <div class="form-actions" style="margin-top:14px">
+          <button class="btn btn-primary" type="submit">+ Добавить группу</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

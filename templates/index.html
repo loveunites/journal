@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Главная — Журнал пересдач{% endblock %}
+{% block page_title %}Дашборд{% endblock %}
+{% block page_sub %}Обзор журнала посещаемости{% endblock %}
+
+{% block content %}
+<div class="stats">
+  <div class="stat">
+    <div class="stat-icon">🏫</div>
+    <div class="stat-value" style="color: var(--accent)">{{ groups_count }}</div>
+    <div class="stat-label">Учебных групп</div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon">👤</div>
+    <div class="stat-value" style="color: var(--green)">{{ students_count }}</div>
+    <div class="stat-label">Студентов в базе</div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon">📝</div>
+    <div class="stat-value" style="color: var(--amber)">{{ retakes_count }}</div>
+    <div class="stat-label">Пересдач проведено</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Последние пересдачи</span>
+    <a href="{{ url_for('retakes') }}" class="btn btn-ghost btn-sm">Все пересдачи →</a>
+  </div>
+  {% if recent_retakes %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Дата</th>
+          <th>Предмет</th>
+          <th>Группа</th>
+          <th>Посещаемость</th>
+          <th>Статус</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in recent_retakes %}
+        <tr>
+          <td><strong>{{ r.date }}</strong></td>
+          <td>{{ r.subject }}</td>
+          <td><span class="badge badge-blue">{{ r.group_name }}</span></td>
+          <td>
+            {% if r.total and r.total > 0 %}
+              <div style="display:flex;align-items:center;gap:8px">
+                <div class="progress-bar" style="width:80px">
+                  <div class="progress-fill" style="width:{{ ((r.present_count or 0) / r.total * 100)|int }}%"></div>
+                </div>
+                <span class="text-sm">{{ r.present_count or 0 }}/{{ r.total }}</span>
+              </div>
+            {% else %}
+              <span class="text-sm">Нет студентов</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.total and r.total > 0 %}
+              {% set pct = ((r.present_count or 0) / r.total * 100)|int %}
+              {% if pct >= 80 %}<span class="badge badge-green">Хорошая</span>
+              {% elif pct >= 50 %}<span class="badge badge-amber">Средняя</span>
+              {% else %}<span class="badge badge-red">Низкая</span>
+              {% endif %}
+            {% else %}
+              <span class="badge badge-gray">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('attendance_view', retake_id=r.id) }}" class="btn btn-ghost btn-sm">Открыть</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">📋</div>
+    <div class="empty-title">Пересдач пока нет</div>
+    <div class="empty-text">Добавьте группы, студентов и создайте первую пересдачу</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

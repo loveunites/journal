@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% block title %}Журнал — {{ retake.subject }}{% endblock %}
+{% block page_title %}Журнал посещаемости{% endblock %}
+{% block page_sub %}{{ retake.subject }} · {{ retake.group_name }} · {{ retake.date }}{% endblock %}
+
+{% block topbar_action %}
+<button class="btn btn-primary" id="save-btn" onclick="saveAll()">💾 Сохранить</button>
+{% endblock %}
+
+{% block content %}
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-body" style="padding:16px 22px">
+    <div style="display:flex;gap:32px;flex-wrap:wrap">
+      <div>
+        <div class="text-sm">Предмет</div>
+        <div style="font-weight:600;margin-top:2px">{{ retake.subject }}</div>
+      </div>
+      <div>
+        <div class="text-sm">Группа</div>
+        <div style="font-weight:600;margin-top:2px">{{ retake.group_name }}</div>
+      </div>
+      <div>
+        <div class="text-sm">Дата</div>
+        <div style="font-weight:600;margin-top:2px">{{ retake.date }}</div>
+      </div>
+      {% if retake.notes %}
+      <div>
+        <div class="text-sm">Примечание</div>
+        <div style="font-weight:600;margin-top:2px">{{ retake.notes }}</div>
+      </div>
+      {% endif %}
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <span class="badge badge-green" id="stat-present">0 присутствуют</span>
+        <span class="badge badge-red" id="stat-absent">0 отсутствуют</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Список студентов</span>
+    <div class="flex gap-8">
+      <button class="btn btn-ghost btn-sm" onclick="markAll(true)">✓ Отметить всех</button>
+      <button class="btn btn-ghost btn-sm" onclick="markAll(false)">✗ Снять все</button>
+    </div>
+  </div>
+  {% if attendance %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Студент</th>
+          <th style="text-align:center">Присутствует</th>
+          <th>Оценка</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in attendance %}
+        <tr id="row-{{ a.student_id }}" class="{{ 'row-present' if a.present else '' }}">
+          <td class="text-sm">{{ loop.index }}</td>
+          <td>
+            <strong>{{ a.last_name }} {{ a.first_name }}</strong>
+            {% if a.middle_name %}<span class="text-sm"> {{ a.middle_name }}</span>{% endif %}
+          </td>
+          <td style="text-align:center">
+            <label class="toggle-wrap">
+              <input type="checkbox" class="present-cb"
+                     data-id="{{ a.student_id }}"
+                     {% if a.present %}checked{% endif %}
+                     onchange="updateRow(this)">
+              <span class="toggle"></span>
+            </label>
+          </td>
+          <td>
+            <input type="text" class="form-control grade-input"
+                   data-id="{{ a.student_id }}"
+                   value="{{ a.grade or '' }}"
+                   placeholder="5 / зачёт / ..."
+                   style="max-width:120px;font-size:13px;padding:5px 8px">
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">🤷</div>
+    <div class="empty-title">Студентов в этой группе нет</div>
+    <div class="empty-text">Добавьте студентов в группу, чтобы вести журнал</div>
+  </div>
+  {% endif %}
+</div>
+
+<div style="position:fixed;bottom:24px;right:28px;display:flex;gap:10px;align-items:center" id="save-toast" style="display:none">
+</div>
+
+<style>
+  .toggle-wrap { display:inline-flex; cursor:pointer; }
+  .toggle-wrap input { display:none; }
+  .toggle {
+    width: 40px; height: 22px;
+    background: var(--rule);
+    border-radius: 11px;
+    position: relative;
+    transition: background .2s;
+  }
+  .toggle::after {
+    content:'';
+    position: absolute;
+    width: 18px; height: 18px;
+    background: white;
+    border-radius: 9px;
+    top: 2px; left: 2px;
+    transition: transform .2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  .toggle-wrap input:checked ~ .toggle { background: var(--green); }
+  .toggle-wrap input:checked ~ .toggle::after { transform: translateX(18px); }
+
+  .row-present td:first-child { border-left: 3px solid var(--green); }
+  .row-absent td:first-child { border-left: 3px solid var(--red); }
+
+  .toast {
+    background: var(--ink); color: white;
+    padding: 10px 16px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 500;
+    box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    animation: slideUp .2s ease;
+  }
+  @keyframes slideUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+</style>
+
+<script>
+  function updateRow(cb) {
+    const row = document.getElementById('row-' + cb.dataset.id);
+    row.className = cb.checked ? 'row-present' : 'row-absent';
+    updateStats();
+  }
+
+  function updateStats() {
+    const cbs = document.querySelectorAll('.present-cb');
+    const present = Array.from(cbs).filter(c => c.checked).length;
+    const absent = cbs.length - present;
+    document.getElementById('stat-present').textContent = present + ' присутствуют';
+    document.getElementById('stat-absent').textContent = absent + ' отсутствуют';
+  }
+
+  function markAll(val) {
+    document.querySelectorAll('.present-cb').forEach(cb => {
+      cb.checked = val;
+      updateRow(cb);
+    });
+  }
+
+  async function saveAll() {
+    const records = [];
+    document.querySelectorAll('.present-cb').forEach(cb => {
+      const sid = cb.dataset.id;
+      const gradeEl = document.querySelector('.grade-input[data-id="' + sid + '"]');
+      records.push({
+        student_id: parseInt(sid),
+        present: cb.checked,
+        grade: gradeEl ? gradeEl.value : ''
+      });
+    });
+
+    const btn = document.getElementById('save-btn');
+    btn.textContent = '⏳ Сохранение...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/attendance/save/{{ retake.id }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ records })
+      });
+      const data = await res.json();
+      if (data.status === 'ok') {
+        showToast('✓ Журнал сохранён');
+        btn.textContent = '✓ Сохранено';
+        setTimeout(() => { btn.textContent = '💾 Сохранить'; btn.disabled = false; }, 2000);
+      }
+    } catch(e) {
+      btn.textContent = '💾 Сохранить';
+      btn.disabled = false;
+      showToast('⚠ Ошибка сохранения');
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.querySelector('.content').appendChild(t);
+    t.style.position = 'fixed';
+    t.style.bottom = '24px';
+    t.style.right = '28px';
+    t.style.zIndex = '999';
+    setTimeout(() => t.remove(), 2500);
+  }
+
+  // Init stats on load
+  document.addEventListener('DOMContentLoaded', updateStats);
+  // Color rows on load
+  document.querySelectorAll('.present-cb').forEach(cb => updateRow(cb));
+</script>
+{% endblock %}

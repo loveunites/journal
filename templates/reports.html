@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Отчёты — Журнал{% endblock %}
+{% block page_title %}Отчёты по посещаемости{% endblock %}
+{% block page_sub %}Анализ присутствия студентов на пересдачах{% endblock %}
+
+{% block content %}
+
+<div class="card" style="margin-bottom:20px">
+  <div class="card-header">
+    <span class="card-title">Фильтры</span>
+  </div>
+  <div class="card-body">
+    <form method="get">
+      <div class="form-row form-row-3" style="align-items:end;gap:14px">
+        <div class="form-group">
+          <label class="form-label">Группа</label>
+          <select class="form-control" name="group_id">
+            <option value="">Все группы</option>
+            {% for g in groups %}
+            <option value="{{ g.id }}" {% if selected_group == g.id|string %}selected{% endif %}>{{ g.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Дата с</label>
+          <input class="form-control" type="date" name="date_from" value="{{ date_from }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Дата по</label>
+          <input class="form-control" type="date" name="date_to" value="{{ date_to }}">
+        </div>
+      </div>
+      <div class="form-actions" style="margin-top:16px">
+        <button class="btn btn-primary" type="submit">Сформировать отчёт</button>
+        <a href="{{ url_for('reports') }}" class="btn btn-ghost">Сбросить</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Сводный отчёт</span>
+    {% if report_data %}
+    <span class="badge badge-gray">{{ report_data|length }} студентов</span>
+    {% endif %}
+  </div>
+  {% if report_data %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Студент</th>
+          <th>Группа</th>
+          <th>Пересдач всего</th>
+          <th>Посещено</th>
+          <th>Процент</th>
+          <th>Детали</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in report_data %}
+        {% set pct = ((r.attended or 0) / (r.total_retakes or 1) * 100)|int if r.total_retakes else 0 %}
+        <tr>
+          <td class="text-sm">{{ loop.index }}</td>
+          <td>
+            <strong>{{ r.last_name }} {{ r.first_name }}</strong>
+            {% if r.middle_name %}<span class="text-sm"> {{ r.middle_name }}</span>{% endif %}
+          </td>
+          <td><span class="badge badge-blue">{{ r.group_name }}</span></td>
+          <td>{{ r.total_retakes or 0 }}</td>
+          <td>{{ r.attended or 0 }}</td>
+          <td>
+            {% if r.total_retakes and r.total_retakes > 0 %}
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="progress-bar" style="width:70px">
+                <div class="progress-fill" style="width:{{ pct }}%;background:{% if pct>=80 %}var(--green){% elif pct>=50 %}var(--amber){% else %}var(--red){% endif %}"></div>
+              </div>
+              <span class="badge {% if pct>=80 %}badge-green{% elif pct>=50 %}badge-amber{% else %}badge-red{% endif %}">
+                {{ pct }}%
+              </span>
+            </div>
+            {% else %}
+            <span class="text-sm">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.details %}
+            <details>
+              <summary class="btn btn-ghost btn-sm" style="display:inline-flex">▸ Подробно</summary>
+              <div style="margin-top:8px;font-size:12px">
+                {% for item in r.details.split(';') %}
+                  {% if item %}
+                  {% set parts = item.split('|') %}
+                  <div style="display:flex;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid var(--rule)">
+                    <span style="color:var(--ink-3)">{{ parts[0] if parts|length > 0 else '' }}</span>
+                    <span>{{ parts[1] if parts|length > 1 else '' }}</span>
+                    {% if parts|length > 2 %}
+                      {% if parts[2] == '1' %}
+                        <span class="badge badge-green">✓ Был</span>
+                      {% else %}
+                        <span class="badge badge-red">✗ Не был</span>
+                      {% endif %}
+                    {% endif %}
+                    {% if parts|length > 3 and parts[3] %}
+                      <span class="badge badge-amber">{{ parts[3] }}</span>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </details>
+            {% else %}
+            <span class="text-sm">Нет данных</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">📊</div>
+    <div class="empty-title">Данных для отчёта нет</div>
+    <div class="empty-text">Выберите параметры и нажмите «Сформировать отчёт»</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

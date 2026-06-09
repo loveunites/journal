@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}Студенты — Журнал пересдач{% endblock %}
+{% block page_title %}Студенты{% endblock %}
+{% block page_sub %}Реестр студентов{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Список студентов</span>
+      <form method="get" style="display:flex;gap:8px">
+        <select name="group_id" class="form-control" style="font-size:12px;padding:5px 8px"
+                onchange="this.form.submit()">
+          <option value="">Все группы</option>
+          {% for g in groups %}
+          <option value="{{ g.id }}" {% if selected_group == g.id|string %}selected{% endif %}>
+            {{ g.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+    {% if students %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ФИО</th>
+            <th>Группа</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+          <tr>
+            <td class="text-sm">{{ loop.index }}</td>
+            <td>
+              <strong>{{ s.last_name }} {{ s.first_name }}</strong>
+              {% if s.middle_name %}<span class="text-sm"> {{ s.middle_name }}</span>{% endif %}
+            </td>
+            <td><span class="badge badge-blue">{{ s.group_name }}</span></td>
+            <td>
+              <form method="post" action="{{ url_for('delete_student', sid=s.id) }}"
+                    onsubmit="return confirm('Удалить студента {{ s.last_name }} {{ s.first_name }}?')">
+                <button class="btn btn-danger btn-sm" type="submit">✕</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">👤</div>
+      <div class="empty-title">Студентов пока нет</div>
+      <div class="empty-text">
+        {% if not groups %}
+          Сначала создайте учебную группу
+        {% else %}
+          Добавьте студентов в систему
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Добавить студента</span>
+    </div>
+    <div class="card-body">
+      {% if not groups %}
+      <div style="text-align:center;padding:20px;color:var(--ink-3);font-size:13px">
+        ⚠️ Сначала создайте группу
+      </div>
+      {% else %}
+      <form method="post" action="{{ url_for('add_student') }}">
+        <div class="form-row" style="gap:12px">
+          <div class="form-group">
+            <label class="form-label">Фамилия *</label>
+            <input class="form-control" name="last_name" placeholder="Иванов" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Имя *</label>
+            <input class="form-control" name="first_name" placeholder="Иван" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Отчество</label>
+            <input class="form-control" name="middle_name" placeholder="Иванович">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Группа *</label>
+            <select class="form-control" name="group_id" required>
+              <option value="">Выберите группу</option>
+              {% for g in groups %}
+              <option value="{{ g.id }}" {% if selected_group == g.id|string %}selected{% endif %}>
+                {{ g.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-actions" style="margin-top:16px">
+          <button class="btn btn-primary" type="submit">+ Добавить студента</button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}
